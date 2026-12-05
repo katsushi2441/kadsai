@@ -94,6 +94,19 @@ kadsai/
 
 データは `outputs/kadsai.db`（SQLite）1つ。日別のキャンペーン・広告グループ・キーワード・検索語・広告・時間帯・地域・除外キーワードの表です。
 
+## AI に読ませる窓口（MCP）
+
+Claude Code・Claude Desktop・Codex などの AI から、取り込んだ実績と規則の指摘・提案を**読むだけ**で使えます。「先週お金だけ使って成果ゼロの検索語は？」「予算負けしているキャンペーンは？」と聞くと、AI が記録を読んで答えます。
+
+```bash
+claude mcp add kadsai -e KADSAI_CONFIG=/path/to/kadsai.json -- python3 /path/to/kadsai/kadsai_mcp.py
+# 手元の PC から使うときは ssh 越しに
+claude mcp add kadsai -- ssh <サーバー> python3 /path/to/kadsai/kadsai_mcp.py
+```
+
+道具は `ads_report`（日報と指摘）・`ads_campaigns`（キャンペーン別）・`ads_search_terms`（検索語）・`ads_proposals`（承認待ちの提案）の4つです。
+データベースを読み取り専用で開き、日報と提案のファイルを読むだけで、取り込み・分析・通知・提案の承認や実行はできません（承認は人が画面か `proposals --apply` で行います）。呼び出しは `outputs/mcp_log.jsonl` に残ります。
+
 ## ライセンス
 
 MIT。`LICENSE` を見てください。
