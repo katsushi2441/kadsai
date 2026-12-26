@@ -270,10 +270,13 @@ def page_proposals(cfg, qs, notice=None):
                  "raise_budget": f"日予算を {p.get('ratio', 1.2):.0%} に（キャンペーン {p.get('campaign_id')}）",
                  "pause_keyword": "キーワードを停止", "pause_campaign": "キャンペーンを停止"}.get(it["kind"], it["kind"])
         act = ""
-        if it["status"] == "pending":
+        if it["status"] == "pending" and prop.from_csv(it):
+            act = (f"<p class=sub>{e(prop.CSV_NOTE)}</p>"
+                   f"<form class=inline method=post action='proposals'><input type=hidden name=action value=reject><input type=hidden name=id value={it['id']}><button class='btn sec sm'>管理画面で入れた（却下にする）</button></form>")
+        elif it["status"] == "pending":
             act = (f"<form class=inline method=post action='proposals' onsubmit=\"return confirm('Google 広告に反映します。よろしいですか？')\"><input type=hidden name=action value=apply><input type=hidden name=id value={it['id']}><button class='btn sm'>承認して実行</button></form> "
                    f"<form class=inline method=post action='proposals'><input type=hidden name=action value=reject><input type=hidden name=id value={it['id']}><button class='btn sec sm'>却下</button></form>")
-        res = f"<p class=sub>結果: {e(str(it.get('result', '')))}</p>" if it.get("result") else ""
+        res = f"<p class=sub>結果: {e(str(it.get('result', '')))}</p>" if it.get("result") and it.get("result") != prop.CSV_NOTE else ""
         body.append(f"<div class=f><span class='status st-{it['status']}'>{ {'pending': '承認待ち', 'applied': '実行済み', 'rejected': '却下', 'failed': '失敗'}.get(it['status'], it['status']) }</span> <span class=sub>#{it['id']}・{e(it['date'])}</span>"
                     f"<h3>{e(label)}</h3><p>{e(it['reason'])}</p>{res}<p>{act}</p></div>")
     return shell(cfg, "提案と承認", "".join(body), "proposals", notice)
@@ -507,7 +510,7 @@ def make_handler(cfg):
                     pid = 0
                 if act == "apply":
                     done = prop.apply(cfg, {pid})
-                    msg = ("ok", f"#{pid} を実行しました: {done[0].get('result', '')}") if done and done[0]["status"] == "applied" else ("warn", f"#{pid} は実行できませんでした: {done[0].get('result', '') if done else '見つかりません'}")
+                    msg = ("ok", f"#{pid} を実行しました: {done[0].get('result', '')}") if done and done[0]["status"] == "applied" else ("warn", f"#{pid}: {done[0].get('result', '')}") if done and done[0]["status"] == "pending" else ("warn", f"#{pid} は実行できませんでした: {done[0].get('result', '') if done else '見つかりません'}")
                     return self._send(page_proposals(cfg, {}, msg))
                 if act == "reject":
                     prop.reject(cfg, {pid})

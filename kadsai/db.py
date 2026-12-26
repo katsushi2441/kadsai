@@ -1,3 +1,4 @@
+import os
 import sqlite3
 
 SCHEMA = """
@@ -43,6 +44,8 @@ CREATE TABLE IF NOT EXISTS fetch_log (
 
 
 def connect(path):
+    d = os.path.dirname(os.path.abspath(path))
+    os.makedirs(d, exist_ok=True)   # 初めての取り込み（CSV など）で出力の置き場がまだ無くても作る
     con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)

@@ -58,17 +58,39 @@ def _key(p):
             str(params.get("criterion_id", "")))
 
 
+CSV_NOTE = "CSV で取り込んだ口座の提案は、番号が仮のもの（名前から作った番号）なので kadsai から Google 広告に反映できません。Google 広告の管理画面で入れ、済んだらこの提案を却下してください。"
+
+
+def from_csv(it):
+    """CSV の取り込みで作った仮の番号（負の数）を含む提案か。API では反映できない。"""
+    p = it.get("params", it)
+    for k in ("campaign_id", "adgroup_id", "criterion_id"):
+        try:
+            if int(p.get(k) or 0) < 0:
+                return True
+        except (TypeError, ValueError):
+            pass
+    return False
+
+
 def apply(cfg, ids, dry_run=False):
-    from .fetch import client
     items = load(cfg)
-    c = client(cfg)
+    c = None
     cid = cfg.customer_id
     done = []
     for it in items:
         if it["id"] not in ids or it["status"] != "pending":
             continue
         p = it["params"]
+        if from_csv(it):
+            # 承認待ちのまま残す（人が管理画面で入れる目印）。API にはつながない
+            it["result"] = CSV_NOTE
+            done.append(it)
+            continue
         try:
+            if c is None:
+                from .fetch import client
+                c = client(cfg)
             if dry_run:
                 it["result"] = "dry-run"
             elif it["kind"] == "add_negative_keyword":
