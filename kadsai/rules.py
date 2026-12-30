@@ -57,6 +57,12 @@ def analyze(cfg, date):
         a.update(campaign_id=c_id, campaign_name=cn.get(c_id, str(c_id)), status=rows[-1]["status"],
                  channel=rows[-1]["channel"], budget=rows[-1]["budget"])
         summary["campaigns"].append(a)
+    # 検索語句の CSV だけを取り込むと、キャンペーンの費用は 0 のまま。広告費が 0 円だと読み違えないように知らせる
+    if not any(_sum(cur, k) for k in ("cost", "clicks", "impressions")):
+        only = _period(con, cid, "daily_search_term", date - dt.timedelta(days=n - 1), date)
+        if _sum(only, "cost") or _sum(only, "clicks"):
+            summary["note"] = (f"この期間のキャンペーンの表が取り込まれていないので、上の費用とクリックは 0 になっています。"
+                               f"取り込んである検索語の合計は、費用 {_n(_sum(only, 'cost'))}{cfg.currency}・クリック {_n(_sum(only, 'clicks'))}・コンバージョン {_n(_sum(only, 'conversions'))} です。")
 
     # ---- 1. 異常検知：対象日を、過去N週の同じ曜日の平均と比べる
     weeks = R["anomaly_weeks"]

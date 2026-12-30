@@ -18,6 +18,7 @@ DEFAULT_RULES = {
     "report_days": 7,            # 日報の「直近7日 vs その前7日」
     "ad_min_impressions": 100,   # 広告文の比較に必要な表示回数
     "hour_days": 30,             # 時間帯分析の期間
+    "budget_repropose_days": 30, # 却下した予算の提案を、もう一度出すまでの日数（除外キーワードは、却下したらもう出さない）
 }
 
 

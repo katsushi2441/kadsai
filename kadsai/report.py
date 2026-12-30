@@ -57,6 +57,8 @@ def markdown(cfg, summary, findings, ai_text=None):
     out += [f"## {s['date']} の実績", "",
             f"費用 {_n(d['cost'])}{u}／クリック {_n(d['clicks'])}回／表示 {_n(d['impressions'])}回／コンバージョン {_n(d['conversions'])}件", ""]
     out += [f"## 直近{s['days']}日の実績", ""] + [f"- {l}" for l in _kpi_lines(cfg, s)] + [""]
+    if s.get("note"):
+        out += [s["note"], ""]
     if s["campaigns"]:
         out += ["### キャンペーン別", "", "| キャンペーン | 費用 | クリック | CV | 1件あたり |", "|---|---:|---:|---:|---:|"]
         for c in s["campaigns"]:
@@ -93,6 +95,8 @@ def short_text(cfg, summary, findings, ai_text=None, limit=1800):
         lines += ["", ai_text.strip()]
     lines += ["", f"昨日: 費用{_n(d['cost'])}{u}・クリック{_n(d['clicks'])}・CV{_n(d['conversions'])}",
               f"直近{s['days']}日:"] + ["・" + l for l in _kpi_lines(cfg, s)]
+    if s.get("note"):
+        lines += ["", s["note"]]
     imp = [f for f in findings if f["severity"] in ("high", "mid")]
     if imp:
         lines += ["", f"指摘（{len(findings)}件のうち重要{len(imp)}件）"]
@@ -143,6 +147,8 @@ def html_body(cfg, summary, findings, ai_text=None):
                f"<div><small>クリック単価</small><b>{_n(c['cpc'])}{u}</b><small>{e(_delta(c['cpc'], p['cpc']))}</small></div>"
                f"<div><small>コンバージョン</small><b>{_n(c['conversions'])}</b><small>{e(_delta(c['conversions'], p['conversions']))}</small></div>"
                f"<div><small>1件あたり費用</small><b>{(_n(c['cpa']) + u) if c['cpa'] else '-'}</b></div></div>")
+    if s.get("note"):
+        out.append(f"<p>{e(s['note'])}</p>")
     if s["campaigns"]:
         out.append("<h3>キャンペーン別</h3><div class=tw><table><tr><th>キャンペーン</th><th class=n>費用</th><th class=n>クリック</th><th class=n>CV</th><th class=n>1件あたり</th><th>状態</th></tr>")
         for cc in s["campaigns"]:

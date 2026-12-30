@@ -21,10 +21,21 @@ def save(cfg, items):
     dump_json(_path(cfg), items)
 
 
+def _still_rejected(cfg, item):
+    """却下が、まだ効いているか。除外キーワードは人が「止めない」「管理画面で入れた」と決めたことなので、ずっと効く。
+    予算の提案は、口座の様子が変わるので、budget_repropose_days を過ぎたら効かない。"""
+    if item["status"] != "rejected":
+        return False
+    if item["kind"] != "raise_budget":
+        return True
+    at = item.get("decided") or item.get("created") or item["date"]
+    return (dt.datetime.now() - dt.datetime.fromisoformat(at)).days < cfg.rules["budget_repropose_days"]
+
+
 def collect(cfg, date_str, findings):
-    """findings の proposal を提案一覧に追加（同じ内容は増やさない）。"""
+    """findings の proposal を提案一覧に追加（同じ内容は増やさない。人が却下したものも、もう一度は出さない）。"""
     items = load(cfg)
-    existing = {(i["kind"], _key(i)) for i in items if i["status"] in ("pending", "applied")}
+    existing = {(i["kind"], _key(i)) for i in items if i["status"] in ("pending", "applied") or _still_rejected(cfg, i)}
     added = 0
     nid = max([i["id"] for i in items], default=0) + 1
     for f in findings:
@@ -118,6 +129,7 @@ def reject(cfg, ids):
     for it in items:
         if it["id"] in ids and it["status"] == "pending":
             it["status"] = "rejected"
+            it["decided"] = dt.datetime.now().isoformat(timespec="seconds")
     save(cfg, items)
 
 

@@ -135,6 +135,8 @@ def page_dashboard(cfg):
     c7, p7, c30 = agg(cur7), agg(prev7), agg(s30)
     cpa = lambda a: (f"{_n(a['cost'] / a['conversions'])}{u}" if a["conversions"] else "-")
     body = [f"<h1>ダッシュボード <span class=sub>{e(yday['date'])} までの実績</span></h1>"]
+    if latest and latest["summary"].get("note"):
+        body.append(f"<div class=card><p>{e(latest['summary']['note'])}</p></div>")
     body.append("<h2>昨日</h2><div class=kpi>" + kpi("費用", f"{_n(yday['cost'])}{u}") + kpi("クリック", _n(yday["clicks"])) + kpi("表示", _n(yday["impressions"])) + kpi("コンバージョン", _n(yday["conversions"])) + "</div>")
     body.append("<h2>直近7日</h2><div class=kpi>" + kpi("費用", f"{_n(c7['cost'])}{u}", delta_html(c7["cost"], p7["cost"])) + kpi("クリック", _n(c7["clicks"]), delta_html(c7["clicks"], p7["clicks"]))
                 + kpi("クリック単価", f"{_n(c7['cost'] / c7['clicks']) if c7['clicks'] else '-'}{u}") + kpi("コンバージョン", _n(c7["conversions"]), delta_html(c7["conversions"], p7["conversions"])) + kpi("1件あたり費用", cpa(c7)) + "</div>")
@@ -260,7 +262,7 @@ def page_proposals(cfg, qs, notice=None):
     show_all = qs.get("all", [""])[0] == "1"
     rows = [i for i in items if show_all or i["status"] == "pending"]
     rows.sort(key=lambda i: -i["id"])
-    body = [f"<h1>提案と承認 <span class=sub>承認したものだけ Google 広告に反映します</span></h1>",
+    body = [f"<h1>提案と承認 <span class=sub>承認したものだけ Google 広告に反映します。却下した除外キーワードは、もう提案に出ません</span></h1>",
             f"<p><a class='btn sec sm' href='proposals{'' if show_all else '?all=1'}'>{'承認待ちだけ' if show_all else '履歴も見る'}</a></p>"]
     if not rows:
         body.append("<div class=card><p class=muted>承認待ちの提案はありません。</p></div>")
