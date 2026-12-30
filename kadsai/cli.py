@@ -31,8 +31,8 @@ def cmd_fetch(args):
 def cmd_import(args):
     from .csvimport import import_csv
     cfg = _cfg(args)
-    n = import_csv(cfg, args.file, args.kind, date=args.date)
-    print(f"取り込み {n}行（{args.kind}）")
+    n, read = import_csv(cfg, args.file, args.kind, date=args.date)
+    print(f"取り込み {n}行（{args.kind}）" + (f"・表の{read}行のうち、同じ日の同じ対象は1行にまとめて足しました" if read > n else ""))
 
 
 def _analyze(cfg, date, with_ai=False):

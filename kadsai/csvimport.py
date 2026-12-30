@@ -51,7 +51,8 @@ def _date(v):
 
 
 def _read(path):
-    raw = open(path, "rb").read()
+    with open(path, "rb") as f:
+        raw = f.read()
     for enc in ("utf-8-sig", "utf-16", "cp932"):
         try:
             text = raw.decode(enc)
@@ -81,6 +82,7 @@ def _col(row, key):
 
 
 def import_csv(cfg, path, kind, date=None):
+    """戻り値は（入れた行の数, 読んだ行の数）。同じ日・同じ対象の行は1行にまとめて足す。"""
     rows = _read(path)
     con = db.connect(cfg.db)
     cid = cfg.customer_id
@@ -128,4 +130,4 @@ def import_csv(cfg, path, kind, date=None):
                 (dt.datetime.now().isoformat(timespec="seconds"), cid, "", "", f"csv:{kind}:{path}", json.dumps({kind: n})))
     con.commit()
     con.close()
-    return n
+    return n, len(out)

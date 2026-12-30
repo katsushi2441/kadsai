@@ -52,9 +52,33 @@ def connect(path):
     return con
 
 
+METRICS = ("impressions", "clicks", "cost", "conversions", "conv_value")
+
+
+def merge(con, table, rows):
+    """同じ主キーの行を1行にまとめる（表示回数・クリック・費用・成果は足し、ほかは後の行の空でない値）。
+    マッチタイプ別・デバイス別などに分かれた表では、同じ日・同じ検索語が何行も来る。まとめずに入れると最後の1行だけが残る。"""
+    keys = [r["name"] for r in con.execute(f"PRAGMA table_info({table})") if r["pk"]]
+    out = {}
+    for r in rows:
+        k = tuple(r[c] for c in keys)
+        if k not in out:
+            out[k] = dict(r)
+            continue
+        m = out[k]
+        for c, v in r.items():
+            if c in METRICS:
+                m[c] = (m[c] or 0) + (v or 0)
+            elif v not in (None, ""):
+                m[c] = v
+    return list(out.values())
+
+
 def upsert(con, table, rows):
+    """1回に渡した行の中の重なりは足し合わせ、前に入れた同じ主キーの行は置き換える。戻り値は入れた行の数。"""
     if not rows:
         return 0
+    rows = merge(con, table, rows)
     cols = list(rows[0].keys())
     sql = f"INSERT OR REPLACE INTO {table} ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})"
     con.executemany(sql, [[r[c] for c in cols] for r in rows])
